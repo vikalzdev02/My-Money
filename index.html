@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Keuangan Pribadi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse-success {
+            0%, 100% {
+                box-shadow: 0 0 0 0px rgba(34, 197, 94, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);
+            }
+        }
+        .pulse-success {
+            animation: pulse-success 1.5s infinite;
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100 transition-colors duration-300">
+    <div class="container mx-auto p-4 md:p-8">
+        <!-- Header Aplikasi -->
+        <header class="flex flex-col sm:flex-row justify-between items-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold flex items-center mb-4 sm:mb-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mr-2 text-blue-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                My Money
+            </h1>
+            <div class="flex items-center space-x-4">
+                <button id="add-transaction-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-full shadow-md transition-colors duration-200">+ Transaksi</button>
+                <button id="theme-toggle" class="bg-gray-200 dark:bg-gray-700 p-2 rounded-full shadow-md hover:scale-105 transition-transform duration-200">
+                    <span id="theme-icon" class="text-xl">☀️</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard: Ringkasan Saldo -->
+        <section class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8 animate-fade-in">
+            <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border dark:border-gray-700">
+                <h2 class="text-lg font-semibold text-gray-500 dark:text-gray-400">Saldo Total</h2>
+                <p id="total-balance" class="text-4xl font-bold mt-2 text-blue-600 dark:text-blue-400">Rp0</p>
+            </div>
+            <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border dark:border-gray-700">
+                <h2 class="text-lg font-semibold text-gray-500 dark:text-gray-400">Pemasukan</h2>
+                <p id="total-income" class="text-2xl font-bold mt-2 text-green-500">Rp0</p>
+            </div>
+            <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border dark:border-gray-700">
+                <h2 class="text-lg font-semibold text-gray-500 dark:text-gray-400">Pengeluaran</h2>
+                <p id="total-expense" class="text-2xl font-bold mt-2 text-red-500">Rp0</p>
+            </div>
+            <div id="savings-card" class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border dark:border-gray-700 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-500 dark:text-gray-400">Tabungan</h2>
+                    <p id="savings-balance" class="text-2xl font-bold mt-2 text-yellow-500">Rp0</p>
+                    <div id="savings-progress-container" class="mt-4 hidden">
+                        <div class="flex justify-between text-sm">
+                            <span id="savings-progress-text" class="font-medium text-gray-600 dark:text-gray-400"></span>
+                            <span id="savings-percentage" class="font-bold text-blue-500">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700 mt-2">
+                            <div id="savings-progress-bar" class="h-2.5 rounded-full bg-blue-500 transition-all duration-500 ease-in-out" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 flex space-x-2">
+                    <button id="add-to-savings-btn" class="w-full py-2 px-4 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg transition-colors duration-200">Menabung</button>
+                    <button id="set-savings-target-btn" class="w-full py-2 px-4 bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg transition-colors duration-200">Target</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Daftar Transaksi -->
+        <section class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border dark:border-gray-700 animate-fade-in">
+            <h2 class="text-xl font-bold mb-4">Daftar Transaksi</h2>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead>
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tanggal</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Deskripsi</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Kategori</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Jumlah</th>
+                            <th class="px-6 py-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="transaction-list" class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                        <!-- Transaksi akan diisi di sini oleh JavaScript -->
+                    </tbody>
+                </table>
+                <p id="no-transactions-message" class="text-gray-500 dark:text-gray-400 text-center py-4 hidden">Tidak ada transaksi.</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal untuk menambah/mengedit transaksi -->
+    <div id="transaction-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden p-4 animate-fade-in">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-xl w-full max-w-md m-4 transform transition-transform duration-300 scale-95">
+            <h3 id="transaction-modal-title" class="text-xl font-bold mb-4">Tambah Transaksi Baru</h3>
+            <form id="transaction-form" class="space-y-4">
+                <input type="hidden" id="transaction-id">
+                <div>
+                    <label for="type" class="block text-sm font-medium">Tipe</label>
+                    <select id="type" class="w-full mt-1 p-3 border rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="income">Pemasukan</option>
+                        <option value="expense">Pengeluaran</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="amount" class="block text-sm font-medium">Jumlah</label>
+                    <input type="number" id="amount" required class="w-full mt-1 p-3 border rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="category" class="block text-sm font-medium">Kategori</label>
+                    <input type="text" id="category" required class="w-full mt-1 p-3 border rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="description" class="block text-sm font-medium">Deskripsi</label>
+                    <input type="text" id="description" required class="w-full mt-1 p-3 border rounded-lg dark:bg-gray-700 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" id="cancel-transaction-modal" class="py-2 px-4 bg-gray-300 dark:bg-gray-600 text-gray-800 dark:text-white rounded-lg hover:bg-gray-400">Batal</button>
+                    <button type="submit" class="py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tabungan -->
+    <div id="savings-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden p-4 animate-fade-in">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-xl w-full max-w-md m-4 transform transition-transform duration-300 scale-95">
+            <h3 class="text-xl font-bold mb-4">Menabung</h3>
+            <form id="savings-form" class="space-y-4">
+                <div>
+                    <label for="savings-amount" class="block text-sm font-medium">Jumlah Uang</label>
+                    <input type="number" id="savings-amount" required class="w-full mt-1 p-3 border rounded-lg dark:bg-gray-700 dark:border-gray-600">
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" id="cancel-savings-modal" class="py-2 px-4 bg-gray-300 dark:bg-gray-600 text-gray-800 dark:text-white rounded-lg hover:bg-gray-400">Batal</button>
+                    <button type="submit" class="py-2 px-4 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">Simpan ke Tabungan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal Target Tabungan -->
+    <div id="savings-target-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden p-4 animate-fade-in">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-xl w-full max-w-md m-4 transform transition-transform duration-300 scale-95">
+            <h3 class="text-xl font-bold mb-4">Setel Target Tabungan</h3>
+            <form id="savings-target-form" class="space-y-4">
+                <div>
+                    <label for="savings-target-amount" class="block text-sm font-medium">Target Jumlah</label>
+                    <input type="number" id="savings-target-amount" required class="w-full mt-1 p-3 border rounded-lg dark:bg-gray-700 dark:border-gray-600">
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" id="cancel-savings-target-modal" class="py-2 px-4 bg-gray-300 dark:bg-gray-600 text-gray-800 dark:text-white rounded-lg hover:bg-gray-400">Batal</button>
+                    <button type="submit" class="py-2 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">Setel Target</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="message-box" class="fixed bottom-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-xl hidden animate-fade-in-up transition-all duration-300">
+        Pesan
+    </div>
+    
+    <script>
+        // --- IndexedDB Helper Functions ---
+        const DB_NAME = 'KeuanganPribadiDB';
+        const DB_VERSION = 2; 
+        const STORE_NAMES = ['transactions', 'savings'];
+
+        let db;
+
+        // Membuka koneksi ke IndexedDB
+        const openDatabase = () => {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                request.onerror = event => {
+                    console.error('IndexedDB error:', event.target.errorCode);
+                    reject('Error opening database');
+                };
+
+                request.onsuccess = event => {
+                    db = event.target.result;
+                    console.log('Database opened successfully');
+                    resolve(db);
+                };
+
+                // Dipanggil saat versi database berubah (pertama kali dibuat/diupgrade)
+                request.onupgradeneeded = event => {
+                    db = event.target.result;
+                    
+                    if (!db.objectStoreNames.contains(STORE_NAMES[0])) {
+                        const transactionStore = db.createObjectStore(STORE_NAMES[0], { keyPath: 'id', autoIncrement: true });
+                        transactionStore.createIndex('date', 'date', { unique: false });
+                    }
+                    if (!db.objectStoreNames.contains(STORE_NAMES[1])) {
+                        const savingsStore = db.createObjectStore(STORE_NAMES[1], { keyPath: 'id', autoIncrement: true });
+                    }
+                    console.log('Object stores created');
+                };
+            });
+        };
+
+        // Fungsi helper CRUD generik
+        const addData = (storeName, data) => {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const request = store.add(data);
+                request.onsuccess = () => resolve();
+                request.onerror = event => reject(event.target.errorCode);
+            });
+        };
+
+        const getAllData = (storeName) => {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const store = tx.objectStore(storeName);
+                const request = store.getAll();
+                request.onsuccess = event => resolve(event.target.result);
+                request.onerror = event => reject(event.target.errorCode);
+            });
+        };
+
+        const deleteData = (storeName, id) => {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const request = store.delete(id);
+                request.onsuccess = () => resolve();
+                request.onerror = event => reject(event.target.errorCode);
+            });
+        };
+
+        const updateData = (storeName, data) => {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const request = store.put(data);
+                request.onsuccess = () => resolve();
+                request.onerror = event => reject(event.target.errorCode);
+            });
+        };
+
+        // --- UI dan Logika Aplikasi ---
+        const transactionModal = document.getElementById('transaction-modal');
+        const transactionForm = document.getElementById('transaction-form');
+        const transactionList = document.getElementById('transaction-list');
+        const totalBalanceEl = document.getElementById('total-balance');
+        const totalIncomeEl = document.getElementById('total-income');
+        const totalExpenseEl = document.getElementById('total-expense');
+        const savingsCard = document.getElementById('savings-card');
+        const savingsBalanceEl = document.getElementById('savings-balance');
+        const savingsProgressBar = document.getElementById('savings-progress-bar');
+        const savingsProgressText = document.getElementById('savings-progress-text');
+        const savingsPercentage = document.getElementById('savings-percentage');
+        const savingsProgressContainer = document.getElementById('savings-progress-container');
+        const savingsModal = document.getElementById('savings-modal');
+        const savingsForm = document.getElementById('savings-form');
+        const savingsTargetModal = document.getElementById('savings-target-modal');
+        const savingsTargetForm = document.getElementById('savings-target-form');
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const messageBox = document.getElementById('message-box');
+
+        let currentTransactions = [];
+
+        // Fungsi untuk animasi angka
+        const animateNumber = (element, start, end, duration) => {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                element.textContent = formatRupiah(Math.floor(progress * (end - start) + start));
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        };
+        
+        // Memformat angka menjadi format mata uang Rupiah
+        const formatRupiah = (number) => {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0
+            }).format(number);
+        };
+
+        // Mengupdate ringkasan dashboard
+        const updateDashboard = (transactions, savings) => {
+            const totalIncome = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + parseFloat(t.amount), 0);
+            const totalExpense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + parseFloat(t.amount), 0);
+            const totalSavings = savings.filter(s => s.type !== 'target').reduce((sum, s) => sum + parseFloat(s.amount), 0);
+            const totalBalance = (totalIncome - totalExpense) - totalSavings;
+
+            animateNumber(totalIncomeEl, parseFloat(totalIncomeEl.textContent.replace(/[^\d]/g, '')), totalIncome, 500);
+            animateNumber(totalExpenseEl, parseFloat(totalExpenseEl.textContent.replace(/[^\d]/g, '')), totalExpense, 500);
+            animateNumber(totalBalanceEl, parseFloat(totalBalanceEl.textContent.replace(/[^\d]/g, '')), totalBalance, 500);
+            animateNumber(savingsBalanceEl, parseFloat(savingsBalanceEl.textContent.replace(/[^\d]/g, '')), totalSavings, 500);
+
+            // Update progress tabungan
+            const savingsTarget = savings.find(s => s.type === 'target');
+            if (savingsTarget && savingsTarget.amount > 0) {
+                const percentage = Math.min((totalSavings / savingsTarget.amount) * 100, 100);
+                savingsProgressContainer.classList.remove('hidden');
+                
+                savingsProgressText.textContent = `${formatRupiah(totalSavings)} / ${formatRupiah(savingsTarget.amount)}`;
+                savingsPercentage.textContent = `${Math.round(percentage)}%`;
+                
+                savingsProgressBar.style.width = `${percentage}%`;
+
+                // Animasi saat target tercapai
+                if (totalSavings >= savingsTarget.amount) {
+                    savingsCard.classList.add('pulse-success');
+                    savingsProgressBar.classList.add('bg-green-500');
+                    savingsProgressBar.classList.remove('bg-blue-500');
+                } else {
+                    savingsCard.classList.remove('pulse-success');
+                    savingsProgressBar.classList.remove('bg-green-500');
+                    savingsProgressBar.classList.add('bg-blue-500');
+                }
+            } else {
+                savingsProgressContainer.classList.add('hidden');
+                savingsCard.classList.remove('pulse-success');
+            }
+        };
+
+        
+        // Merender daftar transaksi ke tabel
+        const renderTransactions = (transactions) => {
+            currentTransactions = transactions;
+            transactionList.innerHTML = '';
+            if (transactions.length === 0) {
+                document.getElementById('no-transactions-message').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('no-transactions-message').classList.add('hidden');
+            transactions.forEach(t => {
+                const row = document.createElement('tr');
+                const isIncome = t.type === 'income';
+                const amountClass = isIncome ? 'text-green-500' : 'text-red-500';
+
+                row.classList.add('animate-fade-in');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">${new Date(t.date).toLocaleDateString()}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${t.description}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${t.category}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm ${amountClass}">${isIncome ? formatRupiah(t.amount) : `- ${formatRupiah(t.amount)}`}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-200 mr-2 edit-btn" data-id="${t.id}">Edit</button>
+                        <button class="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-200 delete-btn" data-id="${t.id}">Hapus</button>
+                    </td>
+                `;
+                transactionList.appendChild(row);
+            });
+        };
+
+        // Menampilkan pesan notifikasi
+        const showMessage = (message, type = 'info') => {
+            messageBox.textContent = message;
+            messageBox.style.backgroundColor = type === 'error' ? '#ef4444' : '#3b82f6';
+            messageBox.classList.remove('hidden');
+            setTimeout(() => {
+                messageBox.classList.add('hidden');
+            }, 3000);
+        };
+
+        // Memuat dan menampilkan semua data
+        const loadData = async () => {
+            try {
+                const transactions = await getAllData('transactions');
+                const savings = await getAllData('savings');
+                
+                updateDashboard(transactions, savings);
+                renderTransactions(transactions.sort((a,b) => new Date(b.date) - new Date(a.date)));
+            } catch (error) {
+                console.error(error);
+                showMessage('Gagal memuat data.', 'error');
+            }
+        };
+
+        // --- Event Listeners ---
+        // Buka modal transaksi
+        document.getElementById('add-transaction-btn').addEventListener('click', () => {
+            document.getElementById('transaction-modal-title').textContent = 'Tambah Transaksi Baru';
+            transactionForm.reset();
+            document.getElementById('transaction-id').value = '';
+            transactionModal.classList.remove('hidden');
+        });
+
+        // Buka modal tabungan
+        document.getElementById('add-to-savings-btn').addEventListener('click', () => {
+            savingsForm.reset();
+            savingsModal.classList.remove('hidden');
+        });
+
+        // Buka modal target tabungan
+        document.getElementById('set-savings-target-btn').addEventListener('click', async () => {
+            savingsTargetForm.reset();
+            const savingsData = await getAllData('savings');
+            const targetEntry = savingsData.find(s => s.type === 'target');
+            if (targetEntry) {
+                document.getElementById('savings-target-amount').value = targetEntry.amount;
+            }
+            savingsTargetModal.classList.remove('hidden');
+        });
+        
+        // Tutup semua modal
+        document.getElementById('cancel-transaction-modal').addEventListener('click', () => transactionModal.classList.add('hidden'));
+        document.getElementById('cancel-savings-modal').addEventListener('click', () => savingsModal.classList.add('hidden'));
+        document.getElementById('cancel-savings-target-modal').addEventListener('click', () => savingsTargetModal.classList.add('hidden'));
+
+        // Form submit transaksi
+        transactionForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('transaction-id').value;
+            const transaction = {
+                type: document.getElementById('type').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                category: document.getElementById('category').value,
+                description: document.getElementById('description').value,
+            };
+            
+            try {
+                if (id) {
+                    await updateData('transactions', { ...transaction, id: parseInt(id) });
+                    showMessage('Transaksi berhasil diubah!');
+                } else {
+                    await addData('transactions', { ...transaction, date: new Date().toISOString() });
+                    showMessage('Transaksi berhasil ditambahkan!');
+                }
+                transactionModal.classList.add('hidden');
+                await loadData();
+            } catch (error) {
+                console.error(error);
+                showMessage('Gagal menyimpan transaksi.', 'error');
+            }
+        });
+
+        // Form submit tabungan
+        savingsForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('savings-amount').value);
+            if (isNaN(amount) || amount <= 0) {
+                showMessage('Jumlah tidak valid.', 'error');
+                return;
+            }
+
+            // Cek saldo total
+            const transactions = await getAllData('transactions');
+            const savingsData = await getAllData('savings');
+            const totalIncome = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + parseFloat(t.amount), 0);
+            const totalExpense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + parseFloat(t.amount), 0);
+            const totalSavings = savingsData.filter(s => s.type !== 'target').reduce((sum, s) => sum + parseFloat(s.amount), 0);
+
+            const currentTotalBalance = (totalIncome - totalExpense) - totalSavings;
+
+            if (currentTotalBalance < amount) {
+                showMessage('Gagal Menabung, Uang tidak cukup untuk di tabung!', 'error');
+                return;
+            }
+            
+            try {
+                await addData('savings', { type: 'transfer', amount: amount, date: new Date().toISOString() });
+                
+                savingsModal.classList.add('hidden');
+                await loadData();
+                showMessage(`${formatRupiah(amount)} berhasil disimpan ke tabungan!`);
+            } catch (error) {
+                console.error(error);
+                showMessage('Gagal menyimpan ke tabungan.', 'error');
+            }
+        });
+
+        // Form submit target tabungan
+        savingsTargetForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const targetAmount = parseFloat(document.getElementById('savings-target-amount').value);
+            if (isNaN(targetAmount) || targetAmount <= 0) {
+                showMessage('Jumlah target tidak valid.', 'error');
+                return;
+            }
+
+            try {
+                const savingsData = await getAllData('savings');
+                const targetEntry = savingsData.find(s => s.type === 'target');
+                if (targetEntry) {
+                    await updateData('savings', { ...targetEntry, amount: targetAmount });
+                } else {
+                    await addData('savings', { type: 'target', amount: targetAmount });
+                }
+
+                savingsTargetModal.classList.add('hidden');
+                await loadData();
+                showMessage('Target tabungan berhasil disetel!');
+            } catch (error) {
+                console.error(error);
+                showMessage('Gagal menyetel target.', 'error');
+            }
+        });
+
+        // Event delegation untuk tabel transaksi
+        transactionList.addEventListener('click', async (e) => {
+            const target = e.target;
+            const id = parseInt(target.dataset.id);
+
+            if (target.classList.contains('delete-btn')) {
+                try {
+                    await deleteData('transactions', id);
+                    await loadData();
+                    showMessage('Transaksi berhasil dihapus!');
+                } catch (error) {
+                    console.error(error);
+                    showMessage('Gagal menghapus transaksi.', 'error');
+                }
+            } else if (target.classList.contains('edit-btn')) {
+                const transactionToEdit = currentTransactions.find(t => t.id === id);
+                if (transactionToEdit) {
+                    document.getElementById('transaction-modal-title').textContent = 'Edit Transaksi';
+                    document.getElementById('transaction-id').value = transactionToEdit.id;
+                    document.getElementById('type').value = transactionToEdit.type;
+                    document.getElementById('amount').value = transactionToEdit.amount;
+                    document.getElementById('category').value = transactionToEdit.category;
+                    document.getElementById('description').value = transactionToEdit.description;
+                    transactionModal.classList.remove('hidden');
+                }
+            }
+        });
+        
+        // Dark/Light Mode
+        themeToggleBtn.addEventListener('click', () => {
+            const isDarkMode = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+            themeIcon.textContent = isDarkMode ? '🌙' : '☀️';
+        });
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            themeIcon.textContent = '🌙';
+        } else {
+            themeIcon.textContent = '☀️';
+        }
+
+        // Jalankan aplikasi
+        window.onload = async () => {
+            try {
+                await openDatabase();
+                await loadData();
+            } catch (error) {
+                console.error('Gagal menginisialisasi aplikasi:', error);
+                showMessage('Aplikasi gagal dimuat. Cek konsol browser.', 'error');
+            }
+        };
+    </script>
+</body>
+</html>
